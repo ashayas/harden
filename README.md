@@ -1,0 +1,152 @@
+<p align="center"><img src="assets/logo.svg" width="128" alt="post-quantum-encryption logo"></p>
+
+<h1 align="center">post-quantum-encryption</h1>
+
+<p align="center">An agent skill that finds the cryptography in your repo, tells you honestly how much of it quantum computers break, and applies the smallest safe fix for each site.<br>Works with Claude Code, OpenAI Codex, Cursor, and any agent that supports the <a href="https://agentskills.io">Agent Skills</a> format.</p>
+
+---
+
+Point your agent at a repo and ask *"is this quantum-ready?"* The skill then:
+
+1. **Inventories** every crypto use and writes a **CycloneDX 1.6 CBOM** (Cryptographic Bill of Materials).
+2. **Lists the gaps**, sorted into *fix now*, *needs your sign-off*, *blocked by the ecosystem*, and *classical weaknesses*.
+3. **Applies fixes per site**. It picks the algorithm that closes that specific gap at the least cost, rather than doing one blanket swap.
+
+It's read-only until you ask it to apply, and even then it works only on a new branch. It never commits, pushes or prints secrets.
+
+## What it finds in practice
+
+The honest answer for most repos is: **not much to change in code**. In current runtimes, hybrid post-quantum TLS
+(X25519MLKEM768) is already on by default: OpenSSL 3.5+, Go 1.24+, rustls 0.23.27+, Node 22.20+/24.5+, JDK 27, OpenSSH 10+, Cloudflare.
+The usual fix is to **delete a classical-only curve pin** or **upgrade a runtime**. Signatures and certificates mostly
+*can't* migrate yet because the verifiers on the other end (browsers, JWT libraries, git hosts) don't support PQ.
+So the CBOM and the gap list are the main product, and the fixes are what's left once you know where you stand.
+
+The premise that PQ adds latency doesn't hold for key exchange: ML-KEM-768 is as fast as X25519 or faster.
+The real cost is bytes (+1.1 KB each way per handshake). ML-DSA signatures are the expensive part: 2.4–4.6 KB, and 7–15× Ed25519's signing CPU.
+
+## Sample output
+
+From the bundled multi-language fixture (`examples/fixture/gaps.md`):
+
+> **Verdict:** 23 crypto usage sites, 15 quantum-vulnerable. 4 can be fixed automatically now, 6 need sign-off, 5 are blocked by the ecosystem (report only). 5 classical weaknesses, 0 secrets in the repo.
+
+| ID | Where | Finding | Recommended | Overhead |
+|---|---|---|---|---|
+| `7fcbfb32` | `deploy/nginx.conf:7` | nginx pins classical-only groups: `ssl_ecdh_curve prime256v1:secp384r1;` | X25519MLKEM768 first, X25519 fallback | +1.1 KB each way; CPU ≈ X25519 |
+| `7fe2387f` | `go/server.go:17` | `CurvePreferences: []tls.CurveID{tls.CurveP256, tls.X25519}` | add `tls.X25519MLKEM768` | same |
+| `ec41fc7c` | `go/server.go:26` | `rsa.EncryptOAEP`: harvest-now-decrypt-later exposure | hybrid X25519 + ML-KEM-768 → AES-256-GCM (needs sign-off) | +1.1 KB per message |
+| `bb7a140e` | `node/server.js:14` | JWT `RS256` | keep for now; ML-DSA-44 (RFC 9964) when libraries ship it (report only) | 64 B → 2,420 B |
+| `9ebb47b0` | `py/app.py:12` | MD5 password hashing | Argon2id with rehash-on-login (classical) | none |
+
+A CBOM entry (CycloneDX 1.6, validated against the official schema):
+
+```json
+{
+  "type": "cryptographic-asset",
+  "bom-ref": "crypto/pke/rsa",
+  "name": "RSA",
+  "cryptoProperties": { "assetType": "algorithm",
+    "algorithmProperties": { "primitive": "pke", "nistQuantumSecurityLevel": 0 } },
+  "evidence": { "occurrences": [ { "location": "go/server.go", "line": 26, "symbol": "rsa.EncryptOAEP" } ] },
+  "properties": [ { "name": "pqe:action", "value": "approval" },
+                  { "name": "pqe:recommendation", "value": "Hybrid KEM: X25519 + ML-KEM-768 -> HKDF -> AES-256-GCM ..." } ]
+}
+```
+
+A real-world scan of a Rust LAN pair-programming app (rustls, a self-signed cert, WebRTC) is in `examples/triple/`.
+It found nothing to auto-fix, one important item for sign-off (`axum-server` built with the *ring* provider, so no hybrid key exchange is possible),
+and WebRTC/DTLS as report-only.
+
+## Install
+
+The skill is a single folder. Clone it once and link it into each agent's skills directory.
+
+```bash
+git clone https://github.com/ashayas/post-quantum-encryption ~/.agents/skills/post-quantum-encryption
+```
+
+| Agent | Where it loads skills | Command |
+|---|---|---|
+| **OpenAI Codex** | `~/.agents/skills/` (user), `.agents/skills/` (repo) | the clone above is enough |
+| **Cursor** | `~/.cursor/skills/`, `~/.agents/skills/`, plus `.claude/` and `.codex/` dirs | the clone above is enough |
+| **Claude Code** | `~/.claude/skills/` (user), `.claude/skills/` (project) | `ln -s ~/.agents/skills/post-quantum-encryption ~/.claude/skills/post-quantum-encryption` |
+| **Any other agent** | read `SKILL.md` and run the scripts | `python3 scripts/pqscan.py <repo>` |
+
+To share the skill with a team, commit the folder to `.agents/skills/` (Codex, Cursor) or `.claude/skills/` (Claude Code) in your repo.
+
+Requirements: Python 3.8+ and git. No packages to install.
+
+## Try it on your repo
+
+**Scan only (read-only, safe anywhere).** Outputs go outside the repo:
+
+```bash
+python3 -I ~/.agents/skills/post-quantum-encryption/scripts/pqscan.py /path/to/repo --out /tmp/pqe-myrepo
+open /tmp/pqe-myrepo/gaps.md        # cbom.json and findings.json are next to it
+```
+
+Or ask your agent: *"Use the post-quantum-encryption skill to scan this repo. Report only, change nothing."*
+
+**Apply (explicit, branch-only, never commits or pushes):**
+
+```bash
+S=~/.agents/skills/post-quantum-encryption/scripts
+python3 -I $S/pqapply.py /path/to/repo /tmp/pqe-myrepo/findings.json                    # dry run: shows the diff
+python3 -I $S/pqapply.py /path/to/repo /tmp/pqe-myrepo/findings.json --write --branch pqe/hybrid-kex
+# run your tests, then re-scan to confirm:
+python3 -I $S/pqscan.py /path/to/repo --out /tmp/pqe-after --baseline /tmp/pqe-myrepo/findings.json
+```
+
+`--write` refuses to run on the default branch and on files with uncommitted changes. Items that need sign-off are applied
+only when you pass their IDs with `--approve ID,ID`. Items without a mechanical fix are done by the agent,
+following `references/recipes.md`.
+
+## Selection matrix (brief)
+
+| Usage | Choice | Cost |
+|---|---|---|
+| TLS 1.3 key exchange | X25519MLKEM768 hybrid, usually by removing a classical pin | +1.1 KB each way, CPU ≈ same |
+| SSH key exchange | mlkem768x25519-sha256 (OpenSSH 10 default) | ≈ +2.3 KB per connection |
+| App-level encryption (RSA-OAEP, ECIES) | Hybrid X25519 + ML-KEM-768 → AES-256-GCM, with a versioned envelope and backfill | +1.1 KB per message |
+| JWT / short-lived tokens | Keep ES256/EdDSA; HS256 if issuer = verifier; ML-DSA-44 later | report only |
+| Private PKI, KMS, release signing | ML-DSA-65 (composite during the transition), SLH-DSA/LMS for firmware | 3.3 KB signature |
+| Public web certs, WebRTC, SSH user keys | Keep classical: the ecosystem isn't ready | report only |
+| AES-128+, SHA-256, HMAC, bcrypt/Argon2 | No change: Grover's speedup isn't practical against these | none |
+
+The full matrix, measured timings and standards status are in [`references/selection-matrix.md`](references/selection-matrix.md).
+
+## Safety rules the agent follows
+
+Hybrid over PQ-only. Vetted library features only, never hand-rolled crypto. Encrypted data, tokens, password hashes
+and signatures that already exist stay readable (dual-read/verify, then migrate). Branch only, with the repo's tests run after.
+Report-only items stay gaps. Secrets are reported by location, never by value.
+
+## Honest limits
+
+- **Pattern-based.** It reliably catches common APIs and configs in Python, JS/TS, Go, Rust, Java/Kotlin, C#, shell,
+  nginx, HAProxy, Caddy, Envoy, OpenSSL, sshd, Docker, Terraform and manifests. Other languages get generic patterns only,
+  and the report says so under **Not covered**. It doesn't do data-flow analysis. For deeper Java/Python/Go coverage, run
+  [CBOMkit / sonar-cryptography](https://github.com/PQCA/sonar-cryptography) alongside it.
+- **Repo only.** It can't see load balancers, CDNs, cloud consoles, managed databases, or the crypto inside your dependencies.
+  Outbound TLS to a provider is listed as *depends on the remote server*.
+- **Auto-fixes are narrow on purpose.** They only remove or extend key-exchange pins in TLS and SSH config. Everything
+  touching keys, stored data or peers needs a human yes.
+- **Standards are moving.** FN-DSA (Falcon) and HQC aren't final FIPS yet, and HPKE-PQ, X-Wing and ML-KEM certificates are still drafts.
+  Status was checked against csrc.nist.gov and rfc-editor.org on 2026-12-03.
+
+## Repo layout
+
+```
+SKILL.md                      the skill (short; loaded by agents)
+scripts/pqscan.py             read-only scanner -> cbom.json, findings.json, gaps.md
+scripts/pqapply.py            branch-guarded mechanical fixes (dry run by default)
+references/selection-matrix.md  per-usage choices, measured costs, standards status
+references/recipes.md         per-ecosystem migration steps and minimum versions
+tests/run.sh, tests/fixture/  end-to-end test: scan, apply, fixture tests, re-scan
+examples/                     sample outputs (fixture, triple)
+```
+
+## License
+
+MIT
