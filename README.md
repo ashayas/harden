@@ -81,7 +81,7 @@ and WebRTC/DTLS as report-only.
 | Route | Command |
 |---|---|
 | Any agent (Claude Code, Codex, Cursor, OpenCode, …) | `npx skills add ashayas/harden` (add `-g` for all projects, `-a claude-code` to pick one agent) |
-| Claude Code plugin | `/plugin marketplace add ashayas/harden`, then `/plugin install harden@harden` |
+| Claude Code plugin | `/plugin install harden --marketplace ashayas/harden` |
 | Manual | `git clone https://github.com/ashayas/harden ~/.agents/skills/harden` (Codex, Cursor); for Claude Code also `ln -s ~/.agents/skills/harden ~/.claude/skills/harden` |
 
 Requirements: Python 3.8+ and git. No packages to install. The skill finds its scripts relative to its own folder, so any install location works.

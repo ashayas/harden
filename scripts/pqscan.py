@@ -418,9 +418,27 @@ def git_ignored(repo):
         return set()
 
 
+SELF_DIR = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+
+def is_self(path):
+    """True for this skill's own folder (e.g. a project-level install at .agents/skills/harden)."""
+    if os.path.realpath(path) == SELF_DIR:
+        return True
+    sk = os.path.join(path, "SKILL.md")
+    try:
+        return os.path.isfile(sk) and re.search(r"(?m)^name:\s*harden\s*$", open(sk, encoding="utf-8").read(400)) is not None \
+            and os.path.isfile(os.path.join(path, "scripts", "pqscan.py"))
+    except OSError:
+        return False
+
+
 def walk(repo):
     ignored = git_ignored(repo)
     for root, dirs, names in os.walk(repo):
+        if root != repo and (is_self(root) or {"cbom.json", "findings.json", "gaps.md"} <= set(names)):  # own install / earlier output
+            dirs[:] = []
+            continue
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not os.path.isfile(os.path.join(root, d, ".git")) and os.path.normpath(os.path.join(root, d)) not in ignored
                          and os.path.normpath(os.path.join(root, d)) + os.sep not in ignored)
         for n in sorted(names):
