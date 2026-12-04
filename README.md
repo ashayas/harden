@@ -15,6 +15,15 @@
 
 ---
 
+```bash
+npx skills add ashayas/harden
+```
+
+Then tell your agent: **"Use harden to scan this repo."** To apply: **"Use harden to apply the safe fixes on a new branch."**
+
+The scan is read-only. Apply is dry-run by default, runs only on a new branch, and never commits or pushes.
+
+
 Point your agent at a repo and ask *"is this quantum-ready?"* The skill then:
 
 1. **Inventories** every crypto use and writes a **CycloneDX 1.6 CBOM** (Cryptographic Bill of Materials).
@@ -67,49 +76,31 @@ A real-world scan of a Rust LAN pair-programming app (rustls, a self-signed cert
 It found nothing to auto-fix, one important item for sign-off (`axum-server` built with the *ring* provider, so no hybrid key exchange is possible),
 and WebRTC/DTLS as report-only.
 
-## Install
+## Install options
 
-The skill is a single folder. Clone it once and link it into each agent's skills directory.
+| Route | Command |
+|---|---|
+| Any agent (Claude Code, Codex, Cursor, OpenCode, …) | `npx skills add ashayas/harden` (add `-g` for all projects, `-a claude-code` to pick one agent) |
+| Claude Code plugin | `/plugin marketplace add ashayas/harden`, then `/plugin install harden@harden` |
+| Manual | `git clone https://github.com/ashayas/harden ~/.agents/skills/harden` (Codex, Cursor); for Claude Code also `ln -s ~/.agents/skills/harden ~/.claude/skills/harden` |
 
-```bash
-git clone https://github.com/ashayas/harden ~/.agents/skills/harden
-```
+Requirements: Python 3.8+ and git. No packages to install. The skill finds its scripts relative to its own folder, so any install location works.
 
-| Agent | Where it loads skills | Command |
-|---|---|---|
-| **OpenAI Codex** | `~/.agents/skills/` (user), `.agents/skills/` (repo) | the clone above is enough |
-| **Cursor** | `~/.cursor/skills/`, `~/.agents/skills/`, plus `.claude/` and `.codex/` dirs | the clone above is enough |
-| **Claude Code** | `~/.claude/skills/` (user), `.claude/skills/` (project) | `ln -s ~/.agents/skills/harden ~/.claude/skills/harden` |
-| **Any other agent** | read `SKILL.md` and run the scripts | `python3 scripts/pqscan.py <repo>` |
+## Without an agent
 
-To share the skill with a team, commit the folder to `.agents/skills/` (Codex, Cursor) or `.claude/skills/` (Claude Code) in your repo.
-
-Requirements: Python 3.8+ and git. No packages to install.
-
-## Try it on your repo
-
-**Scan only (read-only, safe anywhere).** Outputs go outside the repo:
+Run the scripts directly from wherever the skill is installed (`H` below):
 
 ```bash
-python3 -I ~/.agents/skills/harden/scripts/pqscan.py /path/to/repo --out /tmp/pqe-myrepo
-open /tmp/pqe-myrepo/gaps.md        # cbom.json and findings.json are next to it
+H=~/.agents/skills/harden          # or .agents/skills/harden in a project, or your clone
+python3 -I $H/scripts/pqscan.py /path/to/repo --out /tmp/pqe-myrepo        # read-only: cbom.json, findings.json, gaps.md
+python3 -I $H/scripts/pqapply.py /path/to/repo /tmp/pqe-myrepo/findings.json                       # dry run: shows the diff
+python3 -I $H/scripts/pqapply.py /path/to/repo /tmp/pqe-myrepo/findings.json --write --branch pqe/hybrid-kex
+python3 -I $H/scripts/pqscan.py /path/to/repo --out /tmp/pqe-after --baseline /tmp/pqe-myrepo/findings.json   # confirm
 ```
 
-Or ask your agent: *"Use the harden skill to scan this repo. Report only, change nothing."*
+`--write` refuses the default branch and files with uncommitted changes. Items that need sign-off are applied only
+when you pass their IDs with `--approve ID,ID`; the rest are done by the agent following `references/recipes.md`.
 
-**Apply (explicit, branch-only, never commits or pushes):**
-
-```bash
-S=~/.agents/skills/harden/scripts
-python3 -I $S/pqapply.py /path/to/repo /tmp/pqe-myrepo/findings.json                    # dry run: shows the diff
-python3 -I $S/pqapply.py /path/to/repo /tmp/pqe-myrepo/findings.json --write --branch pqe/hybrid-kex
-# run your tests, then re-scan to confirm:
-python3 -I $S/pqscan.py /path/to/repo --out /tmp/pqe-after --baseline /tmp/pqe-myrepo/findings.json
-```
-
-`--write` refuses to run on the default branch and on files with uncommitted changes. Items that need sign-off are applied
-only when you pass their IDs with `--approve ID,ID`. Items without a mechanical fix are done by the agent,
-following `references/recipes.md`.
 
 ## Selection matrix (brief)
 
@@ -148,6 +139,7 @@ Report-only items stay gaps. Secrets are reported by location, never by value.
 
 ```
 SKILL.md                      the skill (short; loaded by agents)
+.claude-plugin/               Claude Code plugin + marketplace manifests (point at the same SKILL.md)
 scripts/pqscan.py             read-only scanner -> cbom.json, findings.json, gaps.md
 scripts/pqapply.py            branch-guarded mechanical fixes (dry run by default)
 references/selection-matrix.md  per-usage choices, measured costs, standards status

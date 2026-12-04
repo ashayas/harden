@@ -8,18 +8,20 @@ compatibility: Python 3.8+ (stdlib only) and git. Works with any agent that runs
 # harden: post-quantum readiness
 
 Default mode is **read-only**. Apply only when the user asks, and only on a new branch.
+`$SKILL` below means this skill's own folder, the directory that contains this SKILL.md,
+wherever it was installed. Run the scripts from there; they need only Python 3.8+ and git.
 
 ## Workflow
 
 1. **Scan** (read-only; outputs go outside the repo):
-   `python3 -I <skill>/scripts/pqscan.py <repo> --out <dir>`
+   `python3 -I $SKILL/scripts/pqscan.py <repo> --out <dir>`
    This writes `cbom.json` (CycloneDX 1.6), `findings.json` and `gaps.md`.
 2. **Report**: show the user the verdict line and sections 1–4 of `gaps.md`, plus the coverage notes in section 7.
    If the report shows little to fix, say so plainly. That is a common and valid result.
 3. **Plan**: for every item in section 2, propose the change and the migration path. Use
    `references/selection-matrix.md` for the algorithm choice and `references/recipes.md` for how to apply it.
    Get an explicit yes per ID before changing anything.
-4. **Apply** (only when asked): `python3 -I <skill>/scripts/pqapply.py <repo> <dir>/findings.json`
+4. **Apply** (only when asked): `python3 -I $SKILL/scripts/pqapply.py <repo> <dir>/findings.json`
    runs a dry run and prints the diff. Then run it again with `--write --branch pqe/<name>`,
    adding `--approve ID,...` for approved items that have a mechanical fix. Do the other
    approved items by hand, following the recipes.
