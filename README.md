@@ -124,7 +124,7 @@ Report-only items stay gaps. Secrets are reported by location, never by value.
 
 ## Honest limits
 
-- **Pattern-based.** It reliably catches common APIs and configs in Python, JS/TS, Go, Rust, Java/Kotlin, C#, shell,
+- **Pattern-based.** It reliably catches common APIs and configs in Python, JS/TS, Go, Rust, Java/Kotlin, C#, Swift (CryptoKit), shell,
   nginx, HAProxy, Caddy, Envoy, OpenSSL, sshd, Docker, Terraform and manifests. Other languages get generic patterns only,
   and the report says so under **Not covered**. It doesn't do data-flow analysis. For deeper Java/Python/Go coverage, run
   [CBOMkit / sonar-cryptography](https://github.com/PQCA/sonar-cryptography) alongside it.

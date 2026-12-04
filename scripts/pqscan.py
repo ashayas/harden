@@ -33,7 +33,7 @@ LANG = {".py": "python", ".js": "javascript", ".mjs": "javascript", ".cjs": "jav
         ".ex": "elixir", ".exs": "elixir", ".erl": "erlang", ".dart": "dart", ".lua": "lua",
         ".pl": "perl", ".clj": "clojure", ".hs": "haskell", ".fs": "fsharp", ".vb": "vb",
         ".zig": "zig", ".nim": "nim", ".r": "r", ".jl": "julia"}
-FULL = {"python", "javascript", "go", "rust", "java", "kotlin", "csharp", "shell"}
+FULL = {"python", "javascript", "go", "rust", "java", "kotlin", "csharp", "shell", "swift"}
 CODE = set(LANG.values())
 # generic patterns (hash/cipher names, PEM blocks, PQ names, pinning) still run on PARTIAL langs
 
@@ -85,9 +85,9 @@ def file_kind(path):
 R = []
 
 
-def rule(id, kinds, pat, cat, alg, prim, q, c, act, choice, msg, fix=None, flags=re.M, check=None):
+def rule(id, kinds, pat, cat, alg, prim, q, c, act, choice, msg, fix=None, flags=re.M, check=None, note=None):
     R.append(dict(id=id, kinds=kinds, rx=re.compile(pat, flags), cat=cat, alg=alg, prim=prim, q=q,
-                  c=c, act=act, choice=choice, msg=msg, fix=fix, check=check))
+                  c=c, act=act, choice=choice, msg=msg, fix=fix, check=check, note=note))
 
 
 ALL_CODE = CODE | {"docker", "yaml", "terraform", "manifest", "nginx", "javaprops", "sshconf", "caddy",
@@ -167,6 +167,19 @@ rule("rsa-encrypt", ALL_CODE, r"(?:publicEncrypt\(|rsa\.EncryptOAEP|rsa\.Encrypt
 rule("ecdh-app", ALL_CODE, r"(?:createECDH\(|ecdh\.P(?:256|384|521)\(\)|ecdh\.X25519\(\)|ec\.ECDH\(\)|X25519PrivateKey|KeyAgreement\.getInstance\(\s*\"(?:ECDH|DH|X25519|XDH)\"|ECDiffieHellman\.Create|x25519_dalek|EphemeralSecret::|crypto_box|nacl\.box|sodium\.crypto_box|createDiffieHellman\(|name\s*:\s*['\"](?:ECDH|X25519)['\"])",
      "key-agree", "ECDH/X25519/DH", "key-agree", "vulnerable", "ok", "approval", "app-kem-hybrid",
      "Application-level key agreement (harvest-now-decrypt-later exposure)")
+# --- Apple CryptoKit / Security (Swift)
+rule("swift-ecdh", {"swift"}, r"(?:Curve25519|P256|P384|P521)\.KeyAgreement\.PrivateKey\(\s*\)|sharedSecretFromKeyAgreement\(",
+     "key-agree", "X25519/ECDH (CryptoKit)", "key-agree", "vulnerable", "ok", "approval", "app-kem-hybrid",
+     "Application-level key agreement (harvest-now-decrypt-later exposure)",
+     note="CryptoKit on iOS/macOS 26 has XWingMLKEM768X25519 and HPKE .XWingMLKEM768X25519_SHA256_AES_GCM_256")
+rule("swift-sign", {"swift"}, r"(?:Curve25519|P256|P384|P521)\.Signing\.PrivateKey\(|kSecAttrKeyTypeRSA|kSecAttrKeyTypeECSECPrimeRandom",
+     "signature", "Ed25519/ECDSA/RSA (Apple)", "signature", "vulnerable", "ok", "report", "sig-long-lived", "Classical signing key")
+rule("swift-sym", {"swift"}, r"(?:AES\.GCM\.seal|ChaChaPoly\.seal|AES\.GCM\.open|ChaChaPoly\.open)", "symmetric", "AES-GCM/ChaChaPoly",
+     "ae", "grover-ok", "ok", "none", "sym-ok", "Modern symmetric encryption (no PQ change needed)")
+rule("swift-hash", {"swift"}, r"(?:\bSHA(?:256|384|512)\(\)|SHA(?:256|384|512)\.hash\(|HMAC<SHA\d+>|hkdfDerivedSymmetricKey|HKDF<)", "hash",
+     "SHA-2/HKDF (CryptoKit)", "hash", "grover-ok", "ok", "none", "sym-ok", "Modern hash/KDF (no PQ change needed)")
+rule("swift-weak", {"swift"}, r"Insecure\.(?:MD5|SHA1)", "hash", "MD5/SHA-1 (Insecure.*)", "hash", "grover-ok", "broken",
+     "approval", "hash-fix", "Insecure hash")
 # --- signatures and key generation
 rule("jwt-asym", ALL_CODE, r"(?:algorithms?\s*[:=]\s*\[?\s*['\"]|SigningMethod|SignatureAlgorithm\.|Algorithm::|SecurityAlgorithms\.|Algorithm\.)(RS|PS|ES)(256|384|512)\b|(?:['\"]|Algorithm::|SigningMethod)EdDSA\b",
      "jwt", "JWT asymmetric signature", "signature", "vulnerable", "ok", "report", "sig-short-lived",
@@ -490,6 +503,8 @@ def scan(repo):
         d = dict(id=fid, rule=r["id"], file=rel, line=line, symbol=symbol, category=r["cat"], algorithm=r["alg"],
                  primitive=r["prim"], quantum=r["q"], classical=r["c"], action=r["act"], choice=r["choice"],
                  message=r["msg"], fix=r.get("fix"))
+        if r.get("note"):
+            d["note"] = r["note"]
         d.update(extra)
         findings.append(d)
 
@@ -528,7 +543,7 @@ def scan(repo):
         if k not in seen:
             seen.add(k); uniq.append(f)
     COLLAPSE = {"selfsigned-cert", "cert-pinning", "webrtc-dtls", "csprng", "hash-sha2", "hmac", "aes-ok",
-                "password-ok", "pq-present", "db-tls", "ec-keygen", "rsa-keygen", "ed25519", "sign-api"}
+                "password-ok", "pq-present", "db-tls", "swift-sym", "swift-hash", "swift-sign", "swift-ecdh", "ec-keygen", "rsa-keygen", "ed25519", "sign-api"}
     first, kept = {}, []
     for f in uniq:
         k = (f["rule"], f["file"])

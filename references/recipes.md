@@ -60,6 +60,7 @@ The output shows `Negotiated TLS1.3 group: X25519MLKEM768`.
      secrets and both ciphertexts, then AES-256-GCM. Prefer a library's X-Wing or HPKE-PQ implementation
      if you already depend on one.
    - Python: `cryptography` ≥ 48 `MLKEM768PrivateKey` plus `X25519PrivateKey`, HKDF, then `AESGCM`.
+   - Swift (iOS/macOS 26+): CryptoKit `HPKE` with ciphersuite `.XWingMLKEM768X25519_SHA256_AES_GCM_256`, or `XWingMLKEM768X25519` directly. Keep the Curve25519 path for peers on older OS versions and negotiate per peer.
    - Java 24+: `KEM.getInstance("ML-KEM")` plus `KeyAgreement("X25519")`. .NET 10: `MLKem` plus `ECDiffieHellman`.
    - Or move to a cloud KMS envelope: data keys under a KMS symmetric key, so no public-key crypto sits in the data path.
 3. Re-encrypt old records in a background job, then remove the v1 write path. Keep v1 decrypt until
