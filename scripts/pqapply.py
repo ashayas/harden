@@ -29,6 +29,8 @@ def fix_line(line, finding):
         m = re.match(r"(\s*)ssl_ecdh_curve\s+([^;]+);(.*)$", line.rstrip("\n"))
         if m:
             return "%sssl_ecdh_curve auto;  # %s%s\n" % (m.group(1), NOTE, m.group(2).strip())
+    if fx == "cargo-tls-ring":   # e.g. axum-server "tls-rustls-ring" -> "tls-rustls" (rustls with aws-lc-rs)
+        return re.sub(r'"(tls-rustls|rustls)-ring"', r'"\1"', line, count=1)
     if fx == "comment-line":
         if not line.lstrip().startswith("#"):
             ind = line[: len(line) - len(line.lstrip())]

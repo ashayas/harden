@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:daa92b45-e015-44d8-a70b-e0c01fc876c1",
+  "serialNumber": "urn:uuid:3b17f297-e6a9-4aec-8e36-6c9bac0845e6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-04T02:21:28Z",
+    "timestamp": "2026-12-04T02:56:25Z",
     "tools": {
       "components": [
         {
@@ -62,6 +62,11 @@
             "location": "rust/Cargo.toml",
             "line": 7,
             "symbol": "rustls = { version = \"0.23\", default-features = false, features = [\"ring\", \"std\"]"
+          },
+          {
+            "location": "rust/Cargo.toml",
+            "line": 9,
+            "symbol": "axum-server = { version = \"0.9\", features = [\"tls-rustls-ring\""
           },
           {
             "location": "rust/src/main.rs",

@@ -140,7 +140,8 @@ rule("cargo-rustls-ring", {"cargo"}, r"^\s*rustls\s*=\s*\{[^}\n]*features\s*=\s*
      check=lambda m: "aws" not in m.group(0))
 rule("cargo-tls-ring-feature", {"cargo"}, r"^\s*[\w-]+\s*=\s*\{[^}\n]*features\s*=\s*\[[^\]]*\"(?:tls-rustls-ring|rustls-ring|ring-tls|__rustls-ring)\"",
      "tls-kex", "ECDH", "key-agree", "vulnerable", "ok", "approval", "rustls-aws-lc",
-     "Crate feature selects rustls with *ring* (no ML-KEM); the aws-lc-rs variant gets hybrid key exchange by default")
+     "Crate feature selects rustls with *ring* (no ML-KEM); the aws-lc-rs variant gets hybrid key exchange by default",
+     fix="cargo-tls-ring")
 # --- TLS version limits (hybrid groups exist only in TLS 1.3)
 rule("go-tls-max12", GO, r"MaxVersion\s*:\s*tls\.VersionTLS1[0-2]\b", "tls-version", "TLS", "other", "vulnerable",
      "ok", "approval", "tls13", "TLS capped below 1.3; hybrid key exchange needs TLS 1.3")

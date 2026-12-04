@@ -16,7 +16,9 @@ grep -q "Private key file" "$OUT/before/gaps.md"
 grep -q "Not covered" "$OUT/before/gaps.md"                                                   # elixir file flagged
 
 python3 -I "$S/pqapply.py" . "$OUT/before/findings.json" --write 2>/dev/null && { echo "FAIL: wrote on main"; exit 1; } || true
-python3 -I "$S/pqapply.py" . "$OUT/before/findings.json" --write --branch pqe/hybrid-kex
+RING=$(python3 -c "import json,sys; print(next(f['id'] for f in json.load(open(sys.argv[1]))['findings'] if f['rule']=='cargo-tls-ring-feature'))" "$OUT/before/findings.json")
+python3 -I "$S/pqapply.py" . "$OUT/before/findings.json" --write --branch pqe/hybrid-kex --approve "$RING"
+grep -q '"tls-rustls"' rust/Cargo.toml                                                     # approved fixer applied
 
 (cd go && go test ./...)
 (cd node && node --test)
@@ -25,5 +27,6 @@ python3 -I "$S/pqapply.py" . "$OUT/before/findings.json" --write --branch pqe/hy
 python3 -I "$S/pqscan.py" . --out "$OUT/after" --baseline "$OUT/before/findings.json" --quiet
 grep -A1 "Since baseline" "$OUT/after/gaps.md"
 test "$(git rev-parse --abbrev-ref HEAD)" = pqe/hybrid-kex
+! grep -q "cargo-tls-ring-feature" "$OUT/after/findings.json"
 test "$(git rev-list --count HEAD)" = 2   # apply did not commit
 echo "PASS  outputs: $OUT/before  $OUT/after"

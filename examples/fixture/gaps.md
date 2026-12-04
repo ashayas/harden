@@ -1,6 +1,6 @@
 # Quantum-readiness report: fixture
 
-**Verdict:** 23 crypto usage sites, 15 quantum-vulnerable. 4 can be fixed automatically now, 6 need sign-off, 5 are blocked by the ecosystem (report only). 5 classical weaknesses, 0 secrets in the repo.
+**Verdict:** 24 crypto usage sites, 16 quantum-vulnerable. 4 can be fixed automatically now, 7 need sign-off, 5 are blocked by the ecosystem (report only). 5 classical weaknesses, 0 secrets in the repo.
 
 Scanned 16 files. Generated 2026-12-03 by pqscan 0.1.0. Read-only: nothing in the repo was changed.
 
@@ -21,6 +21,7 @@ Real PQ gains, but they touch stored data, keys, runtimes or peers. Approve by I
 |---|---|---|---|---|
 | `ec41fc7c` | `go/server.go:26` | RSA public-key encryption of data (harvest-now-decrypt-later exposure): `rsa.EncryptOAEP` | Hybrid KEM: X25519 + ML-KEM-768 -> HKDF -> AES-256-GCM (HPKE-PQ / X-Wing once final) | +1.1 KB per message vs 32 B (X25519) or 256 B (RSA-2048) |
 | `a0c70644` | `rust/Cargo.toml:7` | rustls built with the *ring* feature: no ML-KEM hybrid available: `rustls = { version = "0.23", default-features = false, features = ["ring", "std"]` | rustls >= 0.23.27 with the aws-lc-rs provider | +1.1 KB per direction; aws-lc-rs needs a C toolchain at build time |
+| `50507030` | `rust/Cargo.toml:9` | Crate feature selects rustls with *ring* (no ML-KEM); the aws-lc-rs variant gets hybrid key exchange by default: `axum-server = { version = "0.9", features = ["tls-rustls-ring"` | rustls >= 0.23.27 with the aws-lc-rs provider | +1.1 KB per direction; aws-lc-rs needs a C toolchain at build time |
 | `fe9efddc` | `rust/src/main.rs:2` | rustls uses the *ring* provider, which has no ML-KEM (no hybrid key exchange possible): `rustls::crypto::ring::default_provider` | rustls >= 0.23.27 with the aws-lc-rs provider | +1.1 KB per direction; aws-lc-rs needs a C toolchain at build time |
 | `e6b2663a` | `py/app.py:21` | TLS capped below 1.3: `maximum_version = ssl.TLSVersion.TLSv1_2` | Allow TLS 1.3 | none (TLS 1.3 saves a round trip) |
 | `9f0e7cae` | `deploy/kms.tf:3` | Cloud KMS asymmetric key with a classical spec: `customer_master_key_spec = "ECC_NIST_P256` | New ML-DSA / ML-KEM KMS key (AWS KMS, Google Cloud KMS support both) | ML-DSA-65 signature 3,309 B |

@@ -116,6 +116,22 @@
       "fix": null
     },
     {
+      "id": "50507030",
+      "rule": "cargo-tls-ring-feature",
+      "file": "rust/Cargo.toml",
+      "line": 9,
+      "symbol": "axum-server = { version = \"0.9\", features = [\"tls-rustls-ring\"",
+      "category": "tls-kex",
+      "algorithm": "ECDH",
+      "primitive": "key-agree",
+      "quantum": "vulnerable",
+      "classical": "ok",
+      "action": "approval",
+      "choice": "rustls-aws-lc",
+      "message": "Crate feature selects rustls with *ring* (no ML-KEM); the aws-lc-rs variant gets hybrid key exchange by default",
+      "fix": "cargo-tls-ring"
+    },
+    {
       "id": "fe9efddc",
       "rule": "rustls-ring",
       "file": "rust/src/main.rs",

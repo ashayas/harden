@@ -40,6 +40,9 @@ The output shows `Negotiated TLS1.3 group: X25519MLKEM768`.
 
 ## rustls / Rust (needs approval: build dependency)
 
+- `pqapply.py --approve <id>` does the axum-server switch. Verified on a real axum-server 0.9 / rustls 0.23.46
+  app: after the switch, an OpenSSL 3.6 client negotiates X25519MLKEM768, and an X25519-only client still connects.
+  Cargo regenerates Cargo.lock on the next build or test (adds aws-lc-rs and aws-lc-sys).
 - Cargo features: `axum-server` `tls-rustls-ring` → `tls-rustls`; `reqwest`/`hyper-rustls`/`tokio-rustls`
   → their aws-lc-rs feature. `rustls` `features=["ring"]` → default features.
 - Code: replace `rustls::crypto::ring::default_provider()` with `rustls::crypto::aws_lc_rs::default_provider()`.
