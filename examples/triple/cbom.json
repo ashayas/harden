@@ -9,7 +9,7 @@
       "components": [
         {
           "type": "application",
-          "name": "pqscan (post-quantum-encryption skill)",
+          "name": "pqscan (harden skill)",
           "version": "0.1.0"
         }
       ]

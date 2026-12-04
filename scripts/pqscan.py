@@ -661,7 +661,7 @@ def cbom(res):
             seen.add(d["bom-ref"]); uniq.append(d)
     return {"bomFormat": "CycloneDX", "specVersion": "1.6", "serialNumber": "urn:uuid:" + str(uuid.uuid4()), "version": 1,
             "metadata": {"timestamp": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                         "tools": {"components": [{"type": "application", "name": "pqscan (post-quantum-encryption skill)", "version": VERSION}]},
+                         "tools": {"components": [{"type": "application", "name": "pqscan (harden skill)", "version": VERSION}]},
                          "component": {"type": "application", "name": os.path.basename(res["repo"]), "bom-ref": "repo"},
                          "properties": [{"name": "pqe:fact:" + k, "value": str(v)} for k, v in sorted(res["facts"].items())]},
             "components": comps + uniq}

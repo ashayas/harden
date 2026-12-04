@@ -1,11 +1,11 @@
 ---
-name: post-quantum-encryption
-description: Audit a codebase for quantum-vulnerable cryptography and harden it. Inventories every crypto use into a CycloneDX CBOM, lists quantum-readiness gaps (auto-fix / needs approval / report-only), and applies the smallest per-site fix such as hybrid X25519MLKEM768 key exchange. Use when asked about post-quantum, PQC, quantum readiness, harvest-now-decrypt-later, ML-KEM/ML-DSA migration, a crypto inventory or CBOM, or NIST/CNSA 2.0 deadlines.
+name: harden
+description: Post-quantum readiness for any repo. Audits a codebase for quantum-vulnerable cryptography and hardens it. Inventories every crypto use into a CycloneDX CBOM, lists quantum-readiness gaps (auto-fix / needs approval / report-only), and applies the smallest per-site fix such as hybrid X25519MLKEM768 key exchange. Use when asked about post-quantum, PQC, quantum readiness, harvest-now-decrypt-later, ML-KEM/ML-DSA migration, a crypto inventory or CBOM, or NIST/CNSA 2.0 deadlines.
 license: MIT
 compatibility: Python 3.8+ (stdlib only) and git. Works with any agent that runs shell commands.
 ---
 
-# Post-quantum encryption
+# harden: post-quantum readiness
 
 Default mode is **read-only**. Apply only when the user asks, and only on a new branch.
 

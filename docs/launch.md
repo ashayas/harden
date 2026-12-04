@@ -5,11 +5,11 @@ rfc-editor.org and csrc.nist.gov (RFC 10024, RFC 9964, NIST IR 8547 final of 202
 
 ## X / Twitter (thread)
 
-1/ Is your repo quantum-ready? I built an agent skill that answers that honestly.
+1/ Your crypto needs a beard. Meet harden 🛡️: an agent skill that makes any repo quantum-ready, and tells you honestly how much that takes.
 
 Point Claude Code, Codex or Cursor at a repo and you get a crypto inventory (CycloneDX CBOM), a gap list, and per-site fixes.
 
-github.com/ashayas/post-quantum-encryption
+github.com/ashayas/harden
 
 2/ The surprise: most repos have very little to change in code.
 
@@ -29,7 +29,7 @@ So the skill picks per site instead of doing a blanket swap.
 • blocked by the ecosystem (public certs, WebRTC, JWT libraries)
 • classical weaknesses (MD5 passwords, 3DES, disabled cert checks)
 
-5/ It's read-only by default, uses stdlib Python with no install, and never prints secrets.
+5/ harden is read-only by default, uses stdlib Python with no install, and never prints secrets.
 
 Apply only runs on a new branch, never commits or pushes, and every change keeps classical peers working.
 
@@ -39,7 +39,7 @@ NIST deprecates RSA/ECC after 2030. Start with the inventory.
 
 **How much post-quantum work is actually in your codebase?**
 
-I wanted a straight answer to that, so I built an open-source agent skill for it. It works with Claude Code, OpenAI Codex, Cursor, and other agents that support the Agent Skills format. Pointed at a repo, it:
+I wanted a straight answer to that, so I built harden, an open-source agent skill for post-quantum readiness. (Yes, the logo is a shield with a beard. It hardens things.) It works with Claude Code, OpenAI Codex, Cursor, and other agents that support the Agent Skills format. Pointed at a repo, it:
 
 1. Inventories every cryptography use into a standard CycloneDX CBOM.
 2. Lists the quantum-readiness gaps, sorted into fix now, needs sign-off, blocked by the ecosystem, and classical weaknesses.
@@ -54,4 +54,4 @@ What I learned building it:
 
 It's MIT-licensed and zero-install (Python stdlib), read-only by default, and it never prints secrets.
 
-github.com/ashayas/post-quantum-encryption
+github.com/ashayas/harden

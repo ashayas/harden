@@ -1,6 +1,15 @@
-<p align="center"><img src="assets/logo.svg" width="128" alt="post-quantum-encryption logo"></p>
+<p align="center"><img src="assets/logo.svg" width="128" alt="harden logo: a shield with a beard"></p>
 
-<h1 align="center">post-quantum-encryption</h1>
+<h1 align="center">harden</h1>
+
+<p align="center"><b>Post-quantum readiness for any repo.</b></p>
+
+<p align="center">
+<img alt="license MIT" src="https://img.shields.io/badge/license-MIT-CE1141">
+<img alt="CBOM CycloneDX 1.6" src="https://img.shields.io/badge/CBOM-CycloneDX%201.6-CE1141">
+<img alt="zero install" src="https://img.shields.io/badge/install-zero%20deps-0E0E10">
+<img alt="Agent Skills" src="https://img.shields.io/badge/Agent%20Skills-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Cursor-A7A9AC">
+</p>
 
 <p align="center">An agent skill that finds the cryptography in your repo, tells you honestly how much of it quantum computers break, and applies the smallest safe fix for each site.<br>Works with Claude Code, OpenAI Codex, Cursor, and any agent that supports the <a href="https://agentskills.io">Agent Skills</a> format.</p>
 
@@ -63,14 +72,14 @@ and WebRTC/DTLS as report-only.
 The skill is a single folder. Clone it once and link it into each agent's skills directory.
 
 ```bash
-git clone https://github.com/ashayas/post-quantum-encryption ~/.agents/skills/post-quantum-encryption
+git clone https://github.com/ashayas/harden ~/.agents/skills/harden
 ```
 
 | Agent | Where it loads skills | Command |
 |---|---|---|
 | **OpenAI Codex** | `~/.agents/skills/` (user), `.agents/skills/` (repo) | the clone above is enough |
 | **Cursor** | `~/.cursor/skills/`, `~/.agents/skills/`, plus `.claude/` and `.codex/` dirs | the clone above is enough |
-| **Claude Code** | `~/.claude/skills/` (user), `.claude/skills/` (project) | `ln -s ~/.agents/skills/post-quantum-encryption ~/.claude/skills/post-quantum-encryption` |
+| **Claude Code** | `~/.claude/skills/` (user), `.claude/skills/` (project) | `ln -s ~/.agents/skills/harden ~/.claude/skills/harden` |
 | **Any other agent** | read `SKILL.md` and run the scripts | `python3 scripts/pqscan.py <repo>` |
 
 To share the skill with a team, commit the folder to `.agents/skills/` (Codex, Cursor) or `.claude/skills/` (Claude Code) in your repo.
@@ -82,16 +91,16 @@ Requirements: Python 3.8+ and git. No packages to install.
 **Scan only (read-only, safe anywhere).** Outputs go outside the repo:
 
 ```bash
-python3 -I ~/.agents/skills/post-quantum-encryption/scripts/pqscan.py /path/to/repo --out /tmp/pqe-myrepo
+python3 -I ~/.agents/skills/harden/scripts/pqscan.py /path/to/repo --out /tmp/pqe-myrepo
 open /tmp/pqe-myrepo/gaps.md        # cbom.json and findings.json are next to it
 ```
 
-Or ask your agent: *"Use the post-quantum-encryption skill to scan this repo. Report only, change nothing."*
+Or ask your agent: *"Use the harden skill to scan this repo. Report only, change nothing."*
 
 **Apply (explicit, branch-only, never commits or pushes):**
 
 ```bash
-S=~/.agents/skills/post-quantum-encryption/scripts
+S=~/.agents/skills/harden/scripts
 python3 -I $S/pqapply.py /path/to/repo /tmp/pqe-myrepo/findings.json                    # dry run: shows the diff
 python3 -I $S/pqapply.py /path/to/repo /tmp/pqe-myrepo/findings.json --write --branch pqe/hybrid-kex
 # run your tests, then re-scan to confirm:
